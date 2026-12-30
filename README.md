@@ -2,7 +2,7 @@
 
 App zur Bewegungsanamnese von einzelnen Athleten und Teams. Im Mittelpunkt steht der schnelle Bewegungscheck (Überkopfkniebeuge, Standwaage, Step-Down, Einbeinstand blind) nur mit Auge und Handykamera. Dazu kommen ein Kraftcheck (Hamstring-Bridge, Copenhagen-Plank, Wadenheben) und ein optionales Sprintvideo. Die Grenzen sind auf Fußballprofis ausgelegt und in der App einstellbar. Der Trainer erfasst Tests während der Einheit, daraus entsteht je Person eine Player Card. Trainingsdokumentation, kein Medizinprodukt.
 
-- App öffnen: https://lukasbrandmeier.github.io/Bewegungsprofil/
+- App öffnen: https://bewegungsprofil.netlify.app/
 - Mit dem Beispielteam ausprobieren: Startseite, „Beispielteam ansehen"
 
 | Datei | Inhalt |
