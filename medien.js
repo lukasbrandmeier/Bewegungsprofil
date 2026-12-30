@@ -1,7 +1,11 @@
 // Zähler für das Seithüpfen und Videolabor (Zeitlupe, Einzelbild, Clip ohne Ton)
 const Medien = (() => {
   const $ = id => document.getElementById(id);
-  let ac; const piep = (hz, ms = 120) => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz; g.gain.value = 0.25; o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + ms / 1000); } catch (e) { } };
+  // Ton: „playback“ sorgt dafür, dass das iPhone auch im Lautlos-Modus piept. ton() muss direkt aus einem Tippen kommen.
+  let ac; const art = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) { } };
+  function ton() { try { art('playback'); if (!ac || ac.state === 'closed') ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => { }); } catch (e) { } }
+  function tonAus() { const c = ac; setTimeout(() => { if (hop) return; if (c && c.state === 'running') c.suspend().catch(() => { }); art('auto'); }, 700); }
+  const piep = (hz, ms = 140) => { try { if (!ac) return; if (ac.state !== 'running') ac.resume().catch(() => { }); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime, e = t + ms / 1000; o.type = 'triangle'; o.frequency.value = hz; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.9, t + .008); g.gain.setValueAtTime(.9, e - .02); g.gain.linearRampToValueAtTime(0, e); o.connect(g).connect(ac.destination); o.start(t); o.stop(e); } catch (e) { } };
 
   // Dialoge wachsen aus dem Knopf, der sie geöffnet hat, und schließen dorthin zurück
   let klick = [innerWidth / 2, innerHeight / 2]; addEventListener('click', e => { if (e.clientX || e.clientY) klick = [e.clientX, e.clientY]; }, true);
@@ -12,10 +16,10 @@ const Medien = (() => {
   // runde: 30 s, tippen zählt. stopp: Zeit bis zum Ziel, tippen beendet. zahl: ohne Zeitgrenze, tippen zählt. takt: 60 Schläge pro Minute, zählt selbst mit.
   let hop = null; const ZIEL = { stand: 'standZiel', plank: 'plankZiel' };
   const HILFE = { runde: ['30 s', 'bei jeder Landung tippen'], zahl: ['los', 'bei jeder Wiederholung tippen'], takt: ['im Takt', 'tippen, wenn es nicht mehr sauber geht'] };
-  const ENDE = { stand: 'Tippen, sobald der Fuß aufsetzt, die Hände lösen oder die Augen aufgehen.', plank: 'Tippen, sobald das Becken absinkt, der Körper aufdreht oder das untere Bein den Boden berührt.', wade: 'Hoher Ton: hoch auf die Zehen. Tiefer Ton: Ferse runter. Zum Beenden auf die Fläche tippen.' };
+  const ENDE = { stand: 'Tippen, sobald der Fuß aufsetzt, die Hände lösen oder die Augen aufgehen.', plank: 'Tippen, sobald das Becken absinkt, der Körper aufdreht oder das untere Bein den Boden berührt.', wade: 'Hoher Ton: hoch auf die Zehen. Tiefer Ton: Ferse runter. Eine Sekunde hoch, eine Sekunde runter, das ist das Tempo, für das die Grenzwerte gelten. Kein Ton? Lautstärke hochdrehen.' };
   function hopStart(aid, date, seite, art) {
     let je = 1; try { je = +localStorage.getItem('bp.je') || 1; } catch (e) { }
-    const uhr = BP.TESTS[art].uhr; hop = { aid, date, seite, je: uhr === 'runde' ? je : 1, art, uhr, dauer: uhr === 'stopp' ? App.cfg()[ZIEL[art]] : uhr === 'runde' ? 30 : 0, best: 0, n: 0, phase: 'bereit' }; hopBild(); zeig($('hopd')); wach(true);
+    const uhr = BP.TESTS[art].uhr; hop = { aid, date, seite, je: uhr === 'runde' ? je : 1, art, uhr, dauer: uhr === 'stopp' ? App.cfg()[ZIEL[art]] : uhr === 'runde' ? 30 : 0, best: 0, n: 0, phase: 'bereit' }; ton(); hopBild(); zeig($('hopd')); wach(true);
   }
   // Bildschirm während der Messung anlassen
   let wacht; async function wach(an) { try { if (!an) { const w = wacht; wacht = null; return w && (await w).release(); } if (navigator.wakeLock) { wacht = navigator.wakeLock.request('screen'); await wacht; } } catch (e) { wacht = null; } }
@@ -32,24 +36,24 @@ const Medien = (() => {
     const tipp = () => { if (st) return stopp((performance.now() - h.t0) / 1000); if (h.uhr === 'takt') return fertig(); h.n += h.je; $('hzahl').textContent = h.n; };
     if ($('ht')) {
       $('ht').onpointerdown = () => { if (h.phase === 'laeuft') tipp(); };
-      $('ht').onclick = e => { if (h.phase === 'bereit') { h.phase = 'vorlauf'; h.t0 = performance.now(); h.piep = 4; piep(1, 1); lauf(); } else if (e.detail === 0 && h.phase === 'laeuft') tipp(); };
+      $('ht').onclick = e => { if (h.phase === 'bereit') { h.phase = 'vorlauf'; h.t0 = performance.now(); h.piep = 4; ton(); lauf(); } else if (e.detail === 0 && h.phase === 'laeuft') tipp(); };
     }
     if ($('hok')) $('hok').onclick = () => { const n = parseInt($('hn').value, 10); if (n >= 0) App.setze('s', h.aid + '_' + h.date, 't.' + h.art + '.' + h.seite, n); hopEnde(); App.render(); puls($(`s-${h.aid}_${h.date}-t-${h.art}-${h.seite}`)); };
     if ($('hneu')) $('hneu').onclick = () => { h.n = 0; h.phase = 'bereit'; hopBild(); };
   }
-  function fertig() { hop.phase = 'fertig'; piep(880, 600); hopBild(); }
+  function fertig() { hop.phase = 'fertig'; piep(1050, 600); hopBild(); }
   function stopp(t) { const h = hop; h.n = Math.min(h.dauer, Math.floor(t)); h.best = Math.max(h.best, h.n); fertig(); }
   function lauf() {
     const h = hop; if (!h || !$('hz')) return; const t = (performance.now() - h.t0) / 1000;
-    if (h.phase === 'vorlauf') { const r = Math.ceil(3 - t); if (r <= 0) { h.phase = 'laeuft'; h.t0 += 3000; h.schlag = 0; piep(880, h.uhr === 'takt' ? 120 : 350); $('ht').innerHTML = h.uhr === 'stopp' ? 'Stopp' : `<span id="hzahl">0</span><small>${HILFE[h.uhr][1]}</small>`; } else if (r !== h.piep) { h.piep = r; piep(440); $('hz').textContent = r; $('ht').textContent = 'Bereit'; } }
+    if (h.phase === 'vorlauf') { const r = Math.ceil(3 - t); if (r <= 0) { h.phase = 'laeuft'; h.t0 += 3000; h.schlag = 0; piep(h.uhr === 'takt' ? 1320 : 1050, h.uhr === 'takt' ? 140 : 350); $('ht').innerHTML = h.uhr === 'stopp' ? 'Stopp' : `<span id="hzahl">0</span>${h.uhr === 'takt' ? '<b id="hrichtung">Hoch</b>' : ''}<small>${HILFE[h.uhr][1]}</small>`; } else if (r !== h.piep) { h.piep = r; piep(660); $('hz').textContent = r; $('ht').textContent = 'Bereit'; } }
     if (h.phase === 'laeuft') {
       const v = (performance.now() - h.t0) / 1000;
       if (h.dauer) { const r = h.dauer - v; if (r <= 0) return h.uhr === 'stopp' ? stopp(h.dauer) : fertig(); $('hz').textContent = r.toFixed(1).replace('.', ','); }
-      else { $('hz').textContent = `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`; if (h.uhr === 'takt' && Math.floor(v) > h.schlag) { h.schlag = Math.floor(v); piep(h.schlag % 2 ? 520 : 880, 90); h.n = Math.floor(h.schlag / 2); $('hzahl').textContent = h.n; } }
+      else { $('hz').textContent = `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`; if (h.uhr === 'takt' && Math.floor(v) > h.schlag) { h.schlag = Math.floor(v); piep(h.schlag % 2 ? 660 : 1320); $('hrichtung').textContent = h.schlag % 2 ? 'Runter' : 'Hoch'; h.n = Math.floor(h.schlag / 2); $('hzahl').textContent = h.n; } }
     }
     requestAnimationFrame(lauf);
   }
-  function hopEnde() { hop = null; wach(false); $('hopd').close(); }
+  function hopEnde() { hop = null; tonAus(); wach(false); $('hopd').close(); }
 
   // ---------- Spielerfoto: verkleinert, Hochformat, nur auf diesem Gerät ----------
   function foto(aid, datei) {

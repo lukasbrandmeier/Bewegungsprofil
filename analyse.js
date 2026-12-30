@@ -57,8 +57,9 @@ const TESTS = {
       ['vor', 'Rumpf mehr als 15° nach vorn geneigt', 'ruecken', 'auf'], ['hohl2', 'Hohlkreuz oder Becken nach vorn gekippt', 'ruecken', 'auf'], ['schere', 'Oberschenkel mehr als 20° auseinander oder hinteres Knie hinter dem Rücken', 'huefte', 'auf'], ['weit', 'Fuß setzt weit vor dem Körper auf, ein weiterer Fuß passt dazwischen', 'osh', 'auf'], ['schien', 'Sprunggelenk vor dem Knie, Unterschenkel zeigt nach vorn', 'knie', 'auf'], ['fuss', 'Deutliche Lücke unter Ferse oder Vorfuß', 'fuss', 'auf'],
       ['sack', 'Knie gibt stark nach, Lauf wirkt sitzend', 'knie', 'stuetz']] },
   ift: { name: '30-15 IFT', kurz: '30-15', zahl: true,
-    ablauf: '30 s Lauf, 15 s Pause, Start bei 8 oder 10 km/h, je Stufe 0,5 km/h schneller. Gewertet wird die letzte vollständig geschaffte Stufe.',
-    felder: [['v', 'Endgeschwindigkeit', 'km/h', 8, 26]], tabelle: ['v'] },
+    ablauf: '<b>Aufbau:</b> 40 m Strecke mit Linien bei 0, 20 und 40 m, dazu 3-m-Zonen an den Linien. <b>Lauf:</b> 30 s pendeln, bei jedem Signal an der nächsten Linie sein. <b>Pause:</b> 15 s vorwärts zur nächsten Linie gehen, dort startet die nächste Stufe. Beginn bei 8 oder 10 km/h, je Stufe 0,5 km/h schneller. <b>Ende:</b> Der Spieler kann nicht mehr oder verpasst dreimal hintereinander die 3-m-Zone. Eingetragen wird die letzte komplett geschaffte Stufe. Die Signale kommen aus der offiziellen 30-15-App, dort sind die Wenden eingerechnet. <a href="https://martin-buchheit.net/2018/08/20/30-15-intermittent-fitness-test-the-free-app/" target="_blank" rel="noopener">Offizielle App</a>, <a href="https://30-15ift.com/wp-content/uploads/2026/04/protocolENG.pdf" target="_blank" rel="noopener">Protokoll</a>, <a href="https://youtu.be/BeGr3JxzvOk" target="_blank" rel="noopener">Video</a>',
+    wahl: ['art', 'Strecke', [['40', '40 m mit Wende'], ['28', '28 m mit Wende'], ['bahn', '400-m-Bahn ohne Wende']]],
+    felder: [['v', 'Letzte geschaffte Stufe', 'km/h', 8, 26]], tabelle: ['v'] },
   own: { name: 'Eigene Tests', kurz: 'Eigene', ablauf: 'Zum Beispiel Sprunghöhe, Griffkraft oder Nordic-Haltezeit. Werte erscheinen auf der Karte, werden aber nicht bewertet.' }
 };
 
@@ -245,7 +246,7 @@ function bewerte(key, t, a, datum, cfg, t10) {
     if (num(w.t10) && num(w.t30) && w.t30 > w.t10) f('Tempo von 10 bis 30 m', de(20 / (w.t30 - w.t10) * 3.6, 1) + ' km/h', 'Durchschnitt, nicht Höchsttempo');
     o.t10 = w.t10;
   } else if (key === 'ift') {
-    if (num(w.v)) { f('Endgeschwindigkeit', de(w.v, 1) + ' km/h'); o.ref = vergleich('ift', w.v, a, datum); if (o.ref) o.band = o.ref.band; o.strecke = Math.round(w.v / 3.6 * cfg.ift / 100 * 15); f(`15 s Lauf bei ${cfg.ift} %`, o.strecke + ' m', 'geradeaus, ohne Wende'); }
+    if (num(w.v)) { f('Endgeschwindigkeit', de(w.v, 1) + ' km/h', w.v * 2 % 1 ? 'Bitte prüfen: Die Stufen gehen in Schritten von 0,5' : t.art === 'bahn' ? 'Bahn ohne Wende, nicht mit den Pendelwerten verglichen' : ''); if (t.art !== 'bahn') o.ref = vergleich('ift', w.v, a, datum); if (o.ref) o.band = o.ref.band; o.strecke = Math.round(w.v / 3.6 * cfg.ift / 100 * 15); f(`15 s Lauf bei ${cfg.ift} %`, o.strecke + ' m', 'geradeaus, ohne Wende'); }
   } else if (key === 'own') {
     for (const i of t.items || []) if (i.name) { if (num(i.L) && num(i.R)) paar(i.name, i.L, i.R, i.unit || '', 1); else if (num(i.L) || num(i.R)) f(i.name, de(num(i.L) ? i.L : i.R, 2).replace(/,?0+$/, m => m[0] === ',' ? '' : m) + ' ' + (i.unit || '')); }
   }
